@@ -1,15 +1,30 @@
 # Loan EMI Calculator (React)
 
-A reusable, accessible Loan EMI Calculator web component built with React.
+A reusable React component for estimating monthly loan payments using reducing-balance amortization.
 
-## Features
-- **Synced Inputs & Sliders:** Configure Loan Amount (`₹10,000` – `₹1,00,00,000`), Annual Interest Rate (`0.1%` – `36%`), and Tenure (`Months` or `Years` toggle).
-- **Input Validation:** Guards against empty strings, non-numeric values, decimals in tenure, and out-of-range inputs with inline `role="alert"` feedback.
-- **EMI & Interest Breakdown:** Computes Monthly EMI, Total Interest Payable, Total Amount Payable, and Principal-vs-Interest split using standard reducing-balance amortization:
-  `EMI = [P × r × (1 + r)^n] / [(1 + r)^n − 1]`
-- **Indian Currency Formatting:** Formats outputs using `Intl.NumberFormat('en-IN')`.
+## Run locally
 
-## Run Locally
+Requires Node.js 18+ (Node 22 recommended).
+
 ```bash
 npm install
 npm run dev
+```
+
+Open the local URL printed by Vite. For production, run `npm run build` and `npm run preview`.
+
+## Features
+
+- Loan amount: ₹10,000–₹1 crore; annual interest: 0–36%; tenure: 1–360 months (or equivalent years).
+- Synchronized inputs and sliders, inline validation, reset, and responsive layout.
+- Monthly EMI, total interest, total payable, and principal/interest breakdown in INR.
+
+## Formula
+
+EMI = P × r × (1 + r)^n / ((1 + r)^n − 1), where P is principal, r is annual percentage rate divided by 1200, and n is tenure in months. At 0% interest, EMI = P / n. Total interest = EMI × n − P. Outputs are rounded to rupees for display only.
+
+Example: ₹120,000 at 0% for 12 months gives ₹10,000 EMI and ₹0 interest. Estimates exclude fees.
+
+## Reuse
+
+Import the default export from `EmiCalculator.jsx` into any React application.

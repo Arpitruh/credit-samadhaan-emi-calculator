@@ -2,9 +2,9 @@ import React, { useState, useMemo } from "react";
 
 const LIMITS = {
   amount: { min: 10000, max: 10000000, step: 5000, label: "Loan Amount (₹)" },
-  rate: { min: 0.1, max: 36, step: 0.1, label: "Interest Rate (% p.a.)" },
+  rate: { min: 0, max: 36, step: 0.1, label: "Interest Rate (% p.a.)" },
   tenureMonths: { min: 1, max: 360, step: 1, label: "Tenure (Months)" },
-  tenureYears: { min: 1, max: 30, step: 1, label: "Tenure (Years)" },
+  tenureYears: { min: 1 / 12, max: 30, step: 1 / 12, label: "Tenure (Years)" },
 };
 
 const formatINR = (value) =>
@@ -41,10 +41,10 @@ export default function EmiCalculator() {
       errs.rate = `Interest rate must be between ${LIMITS.rate.min}% and ${LIMITS.rate.max}%.`;
     }
 
-    if (tenureInput.trim() === "" || Number.isNaN(tenure) || !Number.isInteger(tenure)) {
-      errs.tenure = `Enter a whole number of ${tenureUnit}.`;
+    if (tenureInput.trim() === "" || Number.isNaN(tenure) || Math.abs((tenureUnit === "years" ? tenure * 12 : tenure) - Math.round(tenureUnit === "years" ? tenure * 12 : tenure)) > 1e-8) {
+      errs.tenure = `Enter a tenure equivalent to whole months.`;
     } else if (tenure < tLimit.min || tenure > tLimit.max) {
-      errs.tenure = `Tenure must be between ${tLimit.min} and ${tLimit.max} ${tenureUnit}.`;
+      errs.tenure = `Tenure must be between ${tenureUnit === "years" ? "1/12" : tLimit.min} and ${tLimit.max} ${tenureUnit}.`;
     }
 
     return errs;
@@ -60,7 +60,7 @@ export default function EmiCalculator() {
     const principal = Number(amountInput);
     const annualRate = Number(rateInput);
     const months =
-      tenureUnit === "years" ? Number(tenureInput) * 12 : Number(tenureInput);
+      tenureUnit === "years" ? Math.round(Number(tenureInput) * 12) : Number(tenureInput);
     const monthlyRate = annualRate / 12 / 100;
 
     let emi = 0;
@@ -85,8 +85,8 @@ export default function EmiCalculator() {
     if (!Number.isNaN(current) && current > 0) {
       const converted =
         nextUnit === "years"
-          ? Math.max(1, Math.round(current / 12))
-          : current * 12;
+          ? current / 12
+          : Math.round(current * 12);
       setTenureInput(String(converted));
     }
     setTenureUnit(nextUnit);
@@ -217,7 +217,7 @@ export default function EmiCalculator() {
               style={styles.slider}
             />
             <div style={styles.rangeHints}>
-              <span>0.1%</span>
+              <span>0%</span>
               <span>36%</span>
             </div>
             {(touched.rate || errors.rate) && errors.rate && (
@@ -240,6 +240,7 @@ export default function EmiCalculator() {
                       key={unit}
                       type="button"
                       onClick={() => handleUnitSwitch(unit)}
+                      aria-pressed={tenureUnit === unit}
                       style={{
                         ...styles.toggleBtn,
                         ...(tenureUnit === unit ? styles.toggleBtnActive : {}),
@@ -256,7 +257,7 @@ export default function EmiCalculator() {
                 inputMode="numeric"
                 min={activeTenureLimit.min}
                 max={activeTenureLimit.max}
-                step={1}
+                step="any"
                 value={tenureInput}
                 onBlur={() => setTouched((t) => ({ ...t, tenure: true }))}
                 onChange={(e) => setTenureInput(e.target.value)}
@@ -272,7 +273,7 @@ export default function EmiCalculator() {
               aria-label="Loan tenure slider"
               min={activeTenureLimit.min}
               max={activeTenureLimit.max}
-              step={1}
+              step={activeTenureLimit.step}
               value={
                 Number.isNaN(Number(tenureInput))
                   ? activeTenureLimit.min
@@ -337,7 +338,7 @@ export default function EmiCalculator() {
           </div>
 
           {/* Visual Ratio Bar */}
-          <div>
+          {isValid && <div>
             <div style={styles.barTrack}>
               <div
                 style={{
@@ -350,7 +351,7 @@ export default function EmiCalculator() {
               <span>Principal ({summary.principalRatio}%)</span>
               <span>Interest ({100 - summary.principalRatio}%)</span>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
     </section>
@@ -390,7 +391,7 @@ const styles = {
   },
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
     gap: 28,
     alignItems: "stretch",
   },
@@ -405,6 +406,8 @@ const styles = {
   label: { fontSize: 14, fontWeight: 600, color: "#1e293b" },
   numInput: {
     width: 130,
+    minWidth: 0,
+    maxWidth: "45%",
     padding: "7px 10px",
     borderRadius: 8,
     border: "1px solid #cbd5e1",
